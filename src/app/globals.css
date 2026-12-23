@@ -1,0 +1,409 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+
+.font-algerian {
+  font-family: 'Algerian', 'Cinzel', 'Outfit', 'Georgia', serif;
+  font-weight: 900;
+}
+
+:root {
+  --background: 210 40% 98%;
+  --foreground: 222 47% 11%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+
+  --primary: 204 94% 42%;
+  --primary-foreground: 0 0% 100%;
+
+  --muted: 210 40% 93.7%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+
+  --accent: 38 92% 50%;
+  --accent-foreground: 222 47% 7%;
+
+  --border: 214.3 31.8% 91.4%;
+  --radius: 0.75rem;
+}
+
+*,
+*::before,
+*::after {
+  border-color: hsl(var(--border));
+  scroll-behavior: smooth;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, fill 180ms ease, stroke 180ms ease;
+}
+
+body {
+  background-color: #f8fafc;
+  color: #111827;
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+/* Glassmorphism & Cards (Light Theme Standard) */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card:hover {
+  background: #ffffff;
+  border-color: rgba(2, 132, 199, 0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.12);
+}
+
+/* Text Gradient Utilities */
+.text-gradient {
+  background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-brand {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 60%, #1d4ed8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-gold {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0284c7;
+}
+
+/* Custom Scrollbar for Modal Results */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #0284c7;
+}
+
+/* Smooth Lenis Container */
+html.lenis, html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+
+/* Continuous Recruiter Logo Marquee */
+@keyframes recruiter-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: recruiter-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Dedicated Campus Gallery Large Card Marquee */
+@keyframes gallery-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-gallery-marquee {
+  display: flex;
+  width: max-content;
+  animation: gallery-marquee 45s linear infinite;
+  will-change: transform;
+}
+
+.animate-gallery-marquee:hover {
+  animation-play-state: paused;
+}
+
+.marquee-mask-left {
+  background: linear-gradient(to right, #ffffff 0%, rgba(255, 255, 255, 0.85) 45%, rgba(255, 255, 255, 0) 100%);
+}
+
+.marquee-mask-right {
+  background: linear-gradient(to left, #ffffff 0%, rgba(255, 255, 255, 0.85) 45%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* Dedicated Hero Section High-Contrast Styling */
+.hero-section {
+  background-color: #020617 !important;
+  color: #ffffff !important;
+}
+
+.hero-section .text-hero-white {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.8), 0 4px 30px rgba(0, 0, 0, 0.6);
+}
+
+.hero-section .text-hero-accent {
+  color: #38bdf8 !important;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 60%, #3b82f6 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 2px 12px rgba(2, 132, 199, 0.45));
+}
+
+.hero-section .hero-subtext {
+  color: #f1f5f9 !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  opacity: 1 !important;
+}
+
+.hero-section .hero-pill {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(51, 65, 85, 0.8) !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+.hero-section .hero-top-badge {
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+  color: #7dd3fc !important;
+  -webkit-text-fill-color: #7dd3fc !important;
+}
+
+/* Header Search Bar Styling */
+.nav-search-trigger {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+  transition: all 200ms ease !important;
+}
+
+.nav-search-trigger:hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+}
+
+.nav-search-trigger span {
+  color: #94a3b8 !important;
+  transition: color 200ms ease !important;
+}
+
+.nav-search-trigger:hover span {
+  color: #e2e8f0 !important;
+}
+
+.nav-search-trigger .search-icon {
+  color: #94a3b8 !important;
+  transition: color 200ms ease !important;
+}
+
+.nav-search-trigger:hover .search-icon {
+  color: #38bdf8 !important;
+}
+
+.nav-search-trigger kbd {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #94a3b8 !important;
+  transition: all 200ms ease !important;
+}
+
+/* Campus Gallery Section Theme Rules */
+.campus-gallery-section {
+  background-color: #ffffff !important;
+  border-color: #f1f5f9 !important;
+}
+
+.campus-gallery-card {
+  border: 1px solid #e2e8f0 !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Statutory Documents Button High-Contrast Styling */
+.statutory-doc-btn {
+  background-color: #0f1b3d !important;
+  color: #ffffff !important;
+  border-color: #1e293b !important;
+}
+
+.statutory-doc-btn .statutory-doc-title {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+.statutory-doc-btn:hover {
+  background-color: #182958 !important;
+  border-color: #3b82f6 !important;
+}
+
+.statutory-doc-btn:hover .statutory-doc-title {
+  color: #fef08a !important;
+  -webkit-text-fill-color: #fef08a !important;
+}
+
+/* Ken Burns Slow Zoom Animation */
+@keyframes kenburns {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-kenburns {
+  animation: kenburns 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Subtle Pulse for Badges */
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s ease-in-out infinite;
+}
+
+/* Button Shimmer Sheen Sweep Effect on Hover */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 50%;
+  height: 200%;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: rotate(25deg);
+  transition: opacity 0.3s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.btn-shimmer:hover::after {
+  opacity: 1;
+  animation: sheen-sweep 0.75s ease-out;
+}
+
+@keyframes sheen-sweep {
+  0% {
+    left: -60%;
+  }
+  100% {
+    left: 140%;
+  }
+}
+
+/* Accessibility: Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  
+  .animate-kenburns,
+  .animate-marquee,
+  .animate-gallery-marquee,
+  .animate-pulse-subtle {
+    animation: none !important;
+  }
+}

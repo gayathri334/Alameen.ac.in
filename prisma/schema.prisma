@@ -1,0 +1,414 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --------------------------------------------------------
+// ENUMS
+// --------------------------------------------------------
+
+enum AdminRole {
+  super_admin
+  department_admin
+  editor
+  viewer
+}
+
+enum CourseCategory {
+  core
+  elective
+  lab
+  project
+  mandatory
+}
+
+enum NoticeCategory {
+  general
+  exam
+  admission
+  placement
+  event
+  circular
+}
+
+enum MediaType {
+  image
+  pdf
+  video
+}
+
+enum EnquiryStatus {
+  new
+  contacted
+  converted
+  closed
+}
+
+// --------------------------------------------------------
+// ADMIN & AUTHENTICATION
+// --------------------------------------------------------
+
+model Admin {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  role          AdminRole @default(viewer)
+  departmentId  String?   @map("department_id") @db.Uuid
+  isActive      Boolean   @default(true) @map("is_active")
+  lastLoginAt   DateTime? @map("last_login_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  department          Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  sessions            AdminSession[]
+  auditLogs           AuditLog[]
+  publishedNotices    Notice[]          @relation("NoticePublisher")
+  uploadedMediaItems  MediaItem[]       @relation("MediaUploader")
+
+  @@map("admins")
+}
+
+model AdminSession {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminId   String   @map("admin_id") @db.Uuid
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_sessions")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminId    String   @map("admin_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  changes    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("audit_logs")
+}
+
+// --------------------------------------------------------
+// ACADEMIC STRUCTURE
+// --------------------------------------------------------
+
+model Department {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  shortCode       String   @map("short_code")
+  slug            String   @unique
+  hodName         String?  @map("hod_name")
+  description     String?
+  logoUrl         String?  @map("logo_url")
+  establishedYear Int?     @map("established_year")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  admins             Admin[]
+  courses            Course[]
+  faculty            Faculty[]
+  notices            Notice[]
+  admissionEnquiries AdmissionEnquiry[]
+  nptelCertificates  NptelCertificate[]
+
+  @@map("departments")
+}
+
+model Course {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId String         @map("department_id") @db.Uuid
+  name         String
+  courseCode   String         @map("course_code")
+  semester     Int
+  credits      Decimal        @db.Decimal(4, 2)
+  category     CourseCategory @default(core)
+  regulation   String         @default("R2023")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  department    Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  syllabusUnits SyllabusUnit[]
+
+  @@index([departmentId])
+  @@map("courses")
+}
+
+model SyllabusUnit {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courseId   String   @map("course_id") @db.Uuid
+  unitNumber Int      @map("unit_number")
+  title      String
+  topics     Json
+  hours      Int?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+  @@map("syllabus_units")
+}
+
+model Faculty {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId   String   @map("department_id") @db.Uuid
+  name           String
+  designation    String
+  qualification  String
+  email          String?
+  photoUrl       String?  @map("photo_url")
+  specialization String?
+  isHod          Boolean  @default(false) @map("is_hod")
+  displayOrder   Int      @default(0) @map("display_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@index([departmentId])
+  @@map("faculty")
+}
+
+// --------------------------------------------------------
+// NOTICE BOARD & CIRCULARS
+// --------------------------------------------------------
+
+model Notice {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String
+  category      NoticeCategory @default(general)
+  departmentId  String?        @map("department_id") @db.Uuid
+  content       String
+  attachmentUrl String?        @map("attachment_url")
+  publishedBy   String         @map("published_by") @db.Uuid
+  isPinned      Boolean        @default(false) @map("is_pinned")
+  publishDate   DateTime       @map("publish_date") @db.Date
+  expiryDate    DateTime?      @map("expiry_date") @db.Date
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  publisher  Admin       @relation("NoticePublisher", fields: [publishedBy], references: [id], onDelete: Restrict)
+
+  @@index([category])
+  @@index([departmentId])
+  @@map("notices")
+}
+
+// --------------------------------------------------------
+// GALLERY & MEDIA LIBRARY
+// --------------------------------------------------------
+
+model MediaCategory {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String
+  slug             String   @unique
+  parentCategoryId String?  @map("parent_category_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  parentCategory MediaCategory?  @relation("MediaCategoryHierarchy", fields: [parentCategoryId], references: [id], onDelete: SetNull)
+  subCategories  MediaCategory[] @relation("MediaCategoryHierarchy")
+  items          MediaItem[]
+
+  @@map("media_categories")
+}
+
+model MediaItem {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId   String    @map("category_id") @db.Uuid
+  fileUrl      String    @map("file_url")
+  fileType     MediaType @default(image) @map("file_type")
+  altText      String?   @map("alt_text")
+  caption      String?
+  displayOrder Int       @default(0) @map("display_order")
+  uploadedBy   String    @map("uploaded_by") @db.Uuid
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  category            MediaCategory          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  uploader            Admin                  @relation("MediaUploader", fields: [uploadedBy], references: [id], onDelete: Restrict)
+  facilityActivityMap FacilityActivityMedia[]
+
+  @@index([categoryId])
+  @@map("media_items")
+}
+
+// --------------------------------------------------------
+// NON-STATUTORY BODIES & COMMITTEES
+// --------------------------------------------------------
+
+model Committee {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String
+  slug              String   @unique
+  description       String?
+  officeOrderPdfUrl String?  @map("office_order_pdf_url")
+  academicYear      String   @map("academic_year")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  members CommitteeMember[]
+
+  @@map("committees")
+}
+
+model CommitteeMember {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  committeeId  String   @map("committee_id") @db.Uuid
+  name         String
+  position     String
+  designation  String?
+  contactPhone String?  @map("contact_phone")
+  contactEmail String?  @map("contact_email")
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  committee Committee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+
+  @@index([committeeId])
+  @@map("committee_members")
+}
+
+// --------------------------------------------------------
+// FACILITIES
+// --------------------------------------------------------
+
+model Facility {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String   @unique
+  overviewText String   @map("overview_text")
+  stats        Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  activities FacilityActivity[]
+
+  @@map("facilities")
+}
+
+model FacilityActivity {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  facilityId         String    @map("facility_id") @db.Uuid
+  title              String
+  description        String?
+  academicYear       String    @map("academic_year")
+  eventDate          DateTime? @map("event_date") @db.Date
+  venue              String?
+  inchargeName       String?   @map("incharge_name")
+  inchargeDepartment String?   @map("incharge_department")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  facility Facility                @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  mediaMap FacilityActivityMedia[]
+
+  @@index([facilityId])
+  @@map("facility_activities")
+}
+
+model FacilityActivityMedia {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activityId   String   @map("activity_id") @db.Uuid
+  mediaItemId  String   @map("media_item_id") @db.Uuid
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  activity  FacilityActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  mediaItem MediaItem        @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+  @@index([mediaItemId])
+  @@map("facility_activity_media")
+}
+
+// --------------------------------------------------------
+// ADMISSIONS & ENQUIRIES
+// --------------------------------------------------------
+
+model AdmissionEnquiry {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentName        String        @map("student_name")
+  phone              String
+  email              String?
+  departmentInterest String?       @map("department_interest") @db.Uuid
+  message            String?
+  status             EnquiryStatus @default(new)
+  source             String        @default("website_form")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  department Department? @relation(fields: [departmentInterest], references: [id], onDelete: SetNull)
+
+  @@map("admission_enquiries")
+}
+
+// --------------------------------------------------------
+// PLACEMENTS
+// --------------------------------------------------------
+
+model Recruiter {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyName  String   @map("company_name")
+  logoUrl      String   @map("logo_url")
+  visitYear    String?  @map("visit_year")
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("recruiters")
+}
+
+model PlacementStat {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  academicYear   String   @map("academic_year")
+  studentsPlaced Int      @map("students_placed")
+  highestPackage Decimal? @map("highest_package") @db.Decimal(5, 2)
+  averagePackage Decimal? @map("average_package") @db.Decimal(5, 2)
+  totalOffers    Int?     @map("total_offers")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("placement_stats")
+}
+
+// --------------------------------------------------------
+// NPTEL CERTIFICATES
+// --------------------------------------------------------
+
+model NptelCertificate {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId   String   @map("department_id") @db.Uuid
+  studentName    String   @map("student_name")
+  courseTitle    String   @map("course_title")
+  batchYear      String   @map("batch_year")
+  certificateUrl String   @map("certificate_url")
+  uploadOrder    Int      @default(0) @map("upload_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@index([departmentId])
+  @@index([batchYear])
+  @@map("nptel_certificates")
+}
